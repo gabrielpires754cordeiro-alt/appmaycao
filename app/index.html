@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<script>if(!/\/$|\.html$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Maycão Gestão</title>
@@ -359,7 +360,12 @@ body.client .chead .back{color:var(--accent);font-weight:600;font-size:13.5px;te
 .strip{transition-property:transform;transition-timing-function:cubic-bezier(.15,.7,.2,1)}
 .cell{height:76px;display:grid;place-items:center;color:#f0c977}
 .slotmsg{margin:0;text-align:center;min-height:42px;line-height:1.4}
-@media (prefers-reduced-motion:reduce){.strip{transition-duration:.01s!important}}
+.slotgo{appearance:none;border:0;border-radius:999px;padding:13px 34px;font:800 17px/1 var(--f-display,system-ui);letter-spacing:.08em;color:#1a1408;background:linear-gradient(180deg,#f0c977,#c8932f);box-shadow:0 4px 0 #7a5618,0 8px 22px -6px rgba(212,162,76,.7);cursor:pointer;animation:slotpulse 1.6s ease-in-out infinite}
+.slotgo:active{transform:translateY(3px);box-shadow:0 1px 0 #7a5618}
+.slotgo:disabled{animation:none;opacity:.45;cursor:default}
+.slotm.off .reels{opacity:.45;filter:grayscale(.6)}
+@keyframes slotpulse{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.strip{transition-duration:.01s!important}.slotgo{animation:none}}
 @media print{.side,.tabbar,.mtop,.fintabs,.phead .btns,.toast,#ov{display:none!important}.app{display:block}main{padding:0}body{background:#fff;color:#000}.panel,.kpi{break-inside:avoid;border-color:#ccc}}
 </style>
 </head>
@@ -394,6 +400,9 @@ body.client .chead .back{color:var(--accent);font-weight:600;font-size:13.5px;te
 
 <script>
 (function(){
+const DEMO=!!(window.MAYCAO_CONFIG||{}).DEMO;const SKP=DEMO?'maycao-demo-':'maycao-';
+if(DEMO){const bar=document.createElement('div');bar.textContent='DEMONSTRAÇÃO · dados de teste, nada aqui afeta a barbearia de verdade';bar.style.cssText='position:sticky;top:0;z-index:999;background:repeating-linear-gradient(-45deg,#b03434 0 14px,#8e2727 14px 28px);color:#fff;font:700 12.5px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-align:center;padding:7px 10px;text-transform:uppercase';document.body.prepend(bar)}
+
 const IC={
 painel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
 agenda:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -438,7 +447,7 @@ const hoursText=()=>{const H=HR(),g=[];let i=1;const ord=[1,2,3,4,5,6,0];
 const igUrl=v=>{v=String(v||'').trim();if(!v)return'';if(/^https?:\/\//i.test(v))return v;if(/instagram\.com/i.test(v))return'https://'+v.replace(/^\/+/,'');return'https://instagram.com/'+v.replace(/^@/,'')};
 const waUrl=v=>{v=String(v||'').trim();if(!v)return'';if(/^https?:\/\//i.test(v))return v;if(/wa\.me|whatsapp\.com/i.test(v))return'https://'+v.replace(/^\/+/,'');const d=v.replace(/\D/g,'');return d?'https://wa.me/'+(d.length<=11?'55'+d:d):''};
 const DEF_INFO={insta:'https://instagram.com/barbeariadomaycao',whats:'https://wa.me/5547988229178',end:'R. Philipp Bauler, 1955 - Testo Salto, Blumenau - SC',slogan:'Degradê na régua, freestyle, barba alinhada e aquele papo bom.',sobre:'',nota:'5,0 ★',clientes:'5 mil+',desde:'2023'};
-const CACHE='maycao-cache-v1';
+const CACHE=SKP+'cache-v1';
 let S; try{S=JSON.parse(localStorage.getItem(CACHE))}catch(e){S=null}
 const HAD_CACHE=!!(S&&S.barbers);
 if(!HAD_CACHE)S={barbers:[{id:'b1',name:'Maycão',slug:'maycao',color:'#A87622',comm:0}],services:[],info:{...DEF_INFO},hours:JSON.parse(JSON.stringify(DEF_HRS))};
@@ -448,11 +457,18 @@ if(!S.info)S.info={...DEF_INFO};
 if(!S.hours)S.hours=JSON.parse(JSON.stringify(DEF_HRS));
 function weekStart(d){const x=new Date(d+'T12:00:00');return addDays(d,-((x.getDay()+6)%7))}
 const CUR_WK=weekStart(TODAY);
+/* ---------- Pontos dos planos ---------- */
+const PV=()=>+S.pontoValor||0;
+const planoDoAppt=a=>{const s=S.subs.find(x=>x.id===a.subId);return s?(PL(s.planId)||null):null};
+const ptsPara=(p,bid)=>!p?0:(p.pontosPor&&p.pontosPor[bid]!=null?+p.pontosPor[bid]||0:+p.pontos||0);
+const ptsA=a=>a&&a.plano?(a.pontos!=null?+a.pontos||0:ptsPara(planoDoAppt(a),a.barberId)):0;
+function ganhoA(a,b){b=b||B(a.barberId)||{comm:0};const c=+b.comm||0;if(a.plano)return c>0?ptsA(a)*PV():0;return (+a.price||0)*c/100}
+const ptsDe=l=>l.reduce((s,a)=>s+(a.plano?ptsA(a):0),0);
 function wkInfo(b,wk){const end=addDays(wk,6);const ap=S.appts.filter(a=>a.barberId===b.id&&a.date>=wk&&a.date<=end);
   const done=ap.filter(a=>a.status==='concluido');const fut=ap.filter(a=>a.status==='agendado'||a.status==='confirmado');
-  const fat=done.reduce((s,a)=>s+a.price,0);const earned=fat*b.comm/100;const forecast=fut.reduce((s,a)=>s+a.price,0)*b.comm/100;
+  const fat=done.reduce((s,a)=>s+a.price,0);const earned=done.reduce((s,a)=>s+ganhoA(a,b),0);const forecast=fut.reduce((s,a)=>s+ganhoA(a,b),0);
   const pay=(S.payouts||[]).filter(p=>p.barberId===b.id&&p.week===wk);const paid=pay.reduce((s,p)=>s+p.value,0);
-  return{n:done.length,fat,earned,forecast,paid,pay,due:Math.max(0,+(earned-paid).toFixed(2))}}
+  return{n:done.length,fat,earned,forecast,paid,pay,pts:ptsDe(done),due:Math.max(0,+(earned-paid).toFixed(2))}}
 const cache=()=>{try{localStorage.setItem(CACHE,JSON.stringify(S))}catch(e){}};
 const save=()=>{cache();agendarSync()};
 
@@ -482,9 +498,10 @@ function clientStats(id){
 /* ---------- Acesso e navegação ---------- */
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const SITE_URL=new URL('../',location.href).href;
-let user=null; try{user=sessionStorage.getItem('maycao-user')}catch(e){}
+let user=null; try{user=sessionStorage.getItem(SKP+'user')}catch(e){}
 if(user&&!ACT().some(b=>b.id===user))user=null;
-const isDono=()=>user==='b1';
+const isMaycao=()=>user==='b1';
+const isDono=()=>{if(!user)return false;if(user==='b1')return true;const b=(S.barbers||[]).find(x=>x.id===user);return !!(b&&b.admin&&!b.off)};
 const visBarbers=()=>isDono()?ACT():ACT().filter(b=>b.id===user);
 function menu(){return isDono()?[['painel','Painel'],['agenda','Agenda'],['clientes','Clientes'],['mensal','Planos'],['financeiro','Financeiro'],['estoque','Estoque'],['links','Ajustes']]:[['painel','Painel'],['agenda','Minha agenda'],['mensal','Planos'],['financeiro','Meus ganhos']]}
 let view='painel', mode='admin', CV='agendar', CPLAN=null;
@@ -500,7 +517,7 @@ function route(){
 function nav(){
   const html=menu().map(([k,l])=>`<button data-a="go" data-v="${k}" ${view===k?'aria-current="page"':''}>${IC[k]}<span>${l}</span></button>`).join('');
   document.getElementById('nav').innerHTML=html; const tb=document.getElementById('tabbar');tb.innerHTML=html;tb.style.gridTemplateColumns=`repeat(${menu().length},1fr)`;
-  const me=user&&B(user);document.querySelectorAll('.who').forEach(el=>el.innerHTML=me?`<span>${esc(me.name)}${isDono()?' · dono':''}</span><button class="btn sm" data-a="my-pass">Trocar senha</button><button class="btn sm" data-a="logout">Sair</button>`:'');
+  const me=user&&B(user);document.querySelectorAll('.who').forEach(el=>el.innerHTML=me?`<span>${esc(me.name)}${isMaycao()?' · dono':isDono()?' · administrador':''}</span><button class="btn sm" data-a="my-pass">Trocar senha</button><button class="btn sm" data-a="logout">Sair</button>`:'');
   document.querySelectorAll('.only-dono').forEach(el=>el.hidden=!isDono());
   const is=document.getElementById('instSlot');if(is)is.innerHTML=installBtn();
 }
@@ -607,10 +624,11 @@ function teamModal(id){
   openM(mh(isNew?'Novo barbeiro':'Editar '+esc(b.name))+`<form id="tform" style="display:flex;flex-direction:column;gap:12px">
    <div class="fld"><label for="t_name">Nome</label><input id="t_name" required value="${esc(b?b.name:'')}" placeholder="Como aparece no site"></div>
    ${b&&b.id==='b1'?'':`<div class="fld"><label for="t_comm">Comissão sobre serviços (%)</label><input id="t_comm" type="number" min="0" max="100" value="${b?b.comm:45}"></div>`}
+   ${isMaycao()&&!(b&&b.id==='b1')?`<label style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer"><input type="checkbox" id="t_adm" ${b&&b.admin?'checked':''} style="margin-top:3px"><span><b>Administrador (sócio)</b><br><span class="sub" style="font-size:12.5px">Acesso a tudo, igual ao Maycão: preços, planos, financeiro, relatório e ajustes. Só o Maycão escolhe quem é administrador.</span></span></label>`:''}
    <div class="fld"><label>Cor na agenda</label><div class="colors">${COLORS.concat(b&&!COLORS.includes(b.color)?[b.color]:[]).map(c=>`<label class="sw-c" style="background:${c}"><input type="radio" name="t_col" value="${c}" ${c===col?'checked':''} aria-label="Cor ${c}"></label>`).join('')}</div></div>
    <p id="terr" style="color:var(--bad);margin:0;font-size:13.5px" hidden></p>
    <div class="btns" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Voltar</button><button class="btn pri" type="submit">${isNew?'Adicionar':'Salvar'}</button></div></form>
-   ${isNew?'<p class="sub" style="margin:0;font-size:13px">Ele entra com a senha 123 e cria a dele no primeiro acesso.</p>':`<div class="danger-zone"><div class="row" style="border:0;padding:0"><div class="grow"><div class="t">Senha</div><div class="s">${b.mustChange?'Está na senha padrão 123':'Senha pessoal criada'}</div></div><button class="btn sm" data-a="team-reset" data-id="${b.id}">Resetar para 123</button></div>
+   ${isNew?'<p class="sub" style="margin:0;font-size:13px">Ele entra com a senha 123 e cria a dele no primeiro acesso.</p>':(!isMaycao()&&(b.admin||b.id==='b1'))?'<p class="sub" style="margin:0;font-size:13px">Só o Maycão pode resetar a senha ou excluir um administrador.</p>':`<div class="danger-zone"><div class="row" style="border:0;padding:0"><div class="grow"><div class="t">Senha</div><div class="s">${b.mustChange?'Está na senha padrão 123':'Senha pessoal criada'}</div></div><button class="btn sm" data-a="team-reset" data-id="${b.id}">Resetar para 123</button></div>
    ${b.id==='b1'?'':`<div class="row"><div class="grow"><div class="t">Excluir da equipe</div><div class="s">${fut?`Tem ${fut} horário${fut>1?'s':''} marcado${fut>1?'s':''}`:'Some do site, da agenda e do login. O histórico fica no financeiro.'}</div></div><button class="btn sm danger" data-a="team-del" data-id="${b.id}">Excluir</button></div><div id="delconf"></div>`}</div>`}`);
   md.querySelector('#tform').addEventListener('submit',e=>{e.preventDefault();const err=md.querySelector('#terr');
     const name=md.querySelector('#t_name').value.trim();const ce=md.querySelector('#t_comm');const comm=ce?Math.max(0,Math.min(100,+ce.value||0)):0;const color=(md.querySelector('input[name=t_col]:checked')||{}).value||col;
@@ -618,8 +636,9 @@ function teamModal(id){
     if(ACT().some(x=>x.name.toLowerCase()===name.toLowerCase()&&x.id!==(b&&b.id))){err.textContent='Já tem um barbeiro com esse nome.';err.hidden=false;return}
     const base=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,20)||'barbeiro';
     const mkSlug=()=>{let sl=base,i=2;while(S.barbers.some(x=>x.slug===sl&&x.id!==(b&&b.id)))sl=base+i++;return sl};
-    if(isNew){S.barbers.push({id:'b'+uid(),name,slug:mkSlug(),mustChange:true,color,comm});toast(name+' adicionado · senha 123')}
-    else{b.name=name;b.color=color;if(b.id!=='b1')b.comm=comm;toast('Dados de '+name+' salvos')}
+    const adm=md.querySelector('#t_adm');
+    if(isNew){const nb={id:'b'+uid(),name,slug:mkSlug(),mustChange:true,color,comm};if(adm&&adm.checked)nb.admin=true;S.barbers.push(nb);toast(name+' adicionado · senha 123'+(nb.admin?' · administrador':''))}
+    else{b.name=name;b.color=color;if(b.id!=='b1')b.comm=comm;if(adm){if(adm.checked)b.admin=true;else delete b.admin}toast('Dados de '+name+' salvos')}
     save();syncCfg();closeM();render();});
 }
 
@@ -627,12 +646,13 @@ function teamModal(id){
 function links(){
   const items=[{name:'Link geral (cliente escolhe o barbeiro)',token:'agendar'},...ACT().map(b=>({name:b.name,token:'agendar-'+b.slug,b}))];
   return head('Ajustes','Equipe, site e agendamento. O que muda aqui aparece na hora no site.')+`
-  <section class="panel"><div class="ph"><h2>Equipe</h2><button class="btn sm pri" data-a="team-new">+ Barbeiro</button></div><div class="list">${ACT().map(b=>`<div class="row"><span class="av" style="background:${b.color};color:#fff">${initials(b.name)}</span><div class="grow"><div class="t">${esc(b.name)}${b.id==='b1'?' <span class="sub" style="font-size:12px">· dono</span>':''}</div><div class="s">${b.id==='b1'?'Acesso total':'Comissão '+b.comm+'%'}${b.mustChange?' · <span style="color:var(--warn);font-weight:700">1º acesso pendente</span>':''}</div></div><div class="btns" style="flex-wrap:nowrap"><button class="btn sm" data-a="team-edit" data-id="${b.id}">Editar</button></div></div>`).join('')}</div>
+  <section class="panel"><div class="ph"><h2>Equipe</h2><button class="btn sm pri" data-a="team-new">+ Barbeiro</button></div><div class="list">${ACT().map(b=>`<div class="row"><span class="av" style="background:${b.color};color:#fff">${initials(b.name)}</span><div class="grow"><div class="t">${esc(b.name)}${b.id==='b1'?' <span class="sub" style="font-size:12px">· dono</span>':b.admin?' <span class="sub" style="font-size:12px;color:var(--gold,#A87622);font-weight:700">· administrador</span>':''}</div><div class="s">${b.id==='b1'?'Acesso total':'Comissão '+b.comm+'%'}${b.mustChange?' · <span style="color:var(--warn);font-weight:700">1º acesso pendente</span>':''}</div></div><div class="btns" style="flex-wrap:nowrap"><button class="btn sm" data-a="team-edit" data-id="${b.id}">Editar</button></div></div>`).join('')}</div>
   <p class="sub" style="margin:0;font-size:12.5px">Barbeiro novo entra com a senha 123 e cria a dele no primeiro acesso. Esqueceu? Em Editar, use Resetar senha.</p></section>
   <section class="panel"><div class="ph"><h2>Site da barbearia</h2><a class="btn sm pri" href="${SITE_URL}" target="_blank" rel="noopener">Ver o site</a></div><div class="row"><div class="av">🌐</div><div class="grow"><div class="t">Página inicial com preços, horários e agendamento</div><div class="s mono linktxt">${SITE_URL}</div></div><button class="btn sm" data-a="copy-link" data-t="site">Copiar</button></div></section>
   <section class="panel"><div class="ph"><h2>Horário de funcionamento</h2><button class="btn sm pri" data-a="hours-save">Salvar horários</button></div><div id="hrsform">${[1,2,3,4,5,6,0].map(d=>{const v=S.hours[d];return `<div class="hrow" data-d="${d}"><b>${DIAS[d].slice(0,3)}</b><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" class="hopen" ${v?'checked':''}> Abre</label><input type="time" class="ho" step="1800" value="${v?v[0]:'09:00'}" ${v?'':'disabled'} aria-label="Abre às"><input type="time" class="hc" step="1800" value="${v?v[1]:'18:00'}" ${v?'':'disabled'} aria-label="Fecha às"></div>`}).join('')}</div><p class="sub" style="margin:0;font-size:12.5px">${esc(hoursText())}</p></section>
   <section class="panel"><div class="ph"><h2>Serviços e preços</h2><button class="btn sm pri" data-a="svc-new">+ Serviço</button></div><div class="list">${S.services.map(x=>`<div class="row"><div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${x.dur} min</div></div><b class="num">${brl(x.price)}</b><div class="btns" style="flex-wrap:nowrap"><button class="btn sm" data-a="svc-edit" data-id="${x.id}">Editar</button><button class="btn sm ghost danger" data-a="svc-del" data-id="${x.id}" aria-label="Remover ${esc(x.name)}">✕</button></div></div>`).join('')}</div></section>
-  <section class="panel"><div class="ph"><h2>Planos de mensalidade</h2><button class="btn sm pri" data-a="plan-new">+ Plano</button></div><div class="list">${(S.plans||[]).map(p=>`<div class="row"><div class="grow"><div class="t">${esc(p.name)}${p.off?' <span class="sub" style="font-size:12px">· pausado</span>':''}</div><div class="s">${esc(planoTxt(p))}</div></div><b class="num">${brl(+p.price||0)}</b><div class="btns" style="flex-wrap:nowrap"><button class="btn sm" data-a="plan-edit" data-id="${p.id}">Editar</button><button class="btn sm ghost danger" data-a="plan-del" data-id="${p.id}" aria-label="Remover ${esc(p.name)}">✕</button></div></div>`).join('')||'<p class="empty">Nenhum plano ainda.</p>'}</div><p class="sub" style="margin:0;font-size:12.5px">Os planos aparecem no site. O cliente assina pelo app com o celular e uma senha, e paga na barbearia.</p></section>
+  <section class="panel"><div class="ph"><h2>Planos de mensalidade</h2><button class="btn sm pri" data-a="plan-new">+ Plano</button></div><div class="list">${(S.plans||[]).map(p=>`<div class="row"><div class="grow"><div class="t">${esc(p.name)}${p.off?' <span class="sub" style="font-size:12px">· pausado</span>':''}</div><div class="s">${esc(planoTxt(p))}</div><div class="s">Pontos por atendimento: ${ACT().map(b=>`${esc(b.name)} <b>${ptsPara(p,b.id)}</b>`).join(' · ')}</div></div><b class="num">${brl(+p.price||0)}</b><div class="btns" style="flex-wrap:nowrap"><button class="btn sm" data-a="plan-edit" data-id="${p.id}">Editar</button><button class="btn sm ghost danger" data-a="plan-del" data-id="${p.id}" aria-label="Remover ${esc(p.name)}">✕</button></div></div>`).join('')||'<p class="empty">Nenhum plano ainda.</p>'}</div><div class="row" style="border:1px dashed var(--line);border-radius:10px;padding:8px 12px"><div class="grow"><div class="t">Valor do ponto: ${brl(PV())}</div><div class="s">Quem é comissionado ganha pontos × esse valor por atendimento de plano</div></div><button class="btn sm" data-a="pv-edit">Editar</button></div>
+  <p class="sub" style="margin:0;font-size:12.5px">Os planos aparecem no site. O cliente assina pelo app com o celular e uma senha, e paga na barbearia.</p></section>
   <section class="panel"><div class="ph"><h2>Slot de desconto 🎰</h2><button class="btn sm pri" data-a="slot-edit">Editar</button></div>${slotResumo()}</section>
   <section class="panel"><div class="ph"><h2>Contato e redes</h2><button class="btn sm" data-a="info-edit">Editar</button></div><dl class="kv"><dt>Instagram</dt><dd class="mono" style="word-break:break-all">${esc(igUrl(S.info.insta))||'—'}</dd><dt>WhatsApp</dt><dd class="mono" style="word-break:break-all">${esc(waUrl(S.info.whats))||'—'}</dd><dt>Endereço</dt><dd>${esc(S.info.end)}</dd><dt>Slogan</dt><dd>${esc(S.info.slogan||'')}</dd><dt>Destaques</dt><dd>${esc([S.info.nota,S.info.clientes&&S.info.clientes+' clientes',S.info.desde&&'desde '+S.info.desde].filter(Boolean).join(' · '))}</dd><dt>Quem somos</dt><dd style="font-weight:500">${esc(S.info.sobre||'—')}</dd></dl></section>
   <section class="panel"><h2>Links de agendamento</h2><p class="sub" style="margin:0;font-size:13px">Coloque no botão de cada barbeiro no site, no Instagram e no WhatsApp.</p>${items.map(i=>`<div class="row"><div class="av" style="${i.b?`background:${i.b.color};color:#fff`:''}">${i.b?initials(i.b.name):'★'}</div><div class="grow"><div class="t">${esc(i.name)}</div><div class="s mono linktxt">${APP_URL}#${i.token}</div></div><div class="btns" style="flex-wrap:nowrap"><button class="btn sm" data-a="copy-link" data-t="${i.token}">Copiar</button><button class="btn sm" data-a="preview" data-t="${i.token}">Ver</button></div></div>`).join('')}</section>
@@ -653,12 +673,12 @@ function painelBarbeiro(){
   const weekEnd=addDays(TODAY,6);
   const week=mine.filter(a=>live(a)&&a.status!=='concluido'&&a.date>=TODAY&&a.date<=weekEnd).length;
   const next=today.filter(a=>a.status!=='concluido').sort((a,b)=>a.time.localeCompare(b.time)).slice(0,6);
-  return head(`E aí, ${esc(me.name)}`,fmtDay(TODAY))+`
+  return head(`E aí, ${esc(me.name)}`,fmtDay(TODAY),`<button class="btn pri" data-a="atendi">✂️ Atendi plano</button>`)+`
   <div class="kpis">
     <div class="kpi"><span class="l">Hoje</span><span class="v">${today.length}</span><span class="h">${done.length} concluídos</span></div>
     <div class="kpi"><span class="l">Próximos 7 dias</span><span class="v">${week}</span><span class="h">horários marcados</span></div>
     <div class="kpi"><span class="l">Faturado no mês</span><span class="v">${brl(fatM)}</span><span class="h">${monthDone.length} atendimentos</span></div>
-    <div class="kpi"><span class="l">Minha comissão</span><span class="v" style="color:var(--ok)">${brl(fatM*me.comm/100)}</span><span class="h">${me.comm}% no mês</span></div>
+    <div class="kpi"><span class="l">Minha comissão</span><span class="v" style="color:var(--ok)">${brl(monthDone.reduce((s,a)=>s+ganhoA(a,me),0))}</span><span class="h">${me.comm}% no mês${ptsDe(monthDone)?' + '+ptsDe(monthDone)+' pts de plano':''}</span></div>
   </div>
   <section class="panel"><div class="ph"><h2>Meus próximos de hoje</h2><button class="btn sm" data-a="go" data-v="agenda">Minha agenda</button></div>
     <div class="list">${next.length?next.map(a=>apptRow(a)).join(''):'<p class="empty">Nenhum horário pendente hoje.</p>'}</div></section>`;
@@ -774,7 +794,7 @@ function agendar(){
   const canBack=W.step>(W.lock?1:0);
   const back=canBack?'<button type="button" class="btn ghost" data-a="w-back">‹ Voltar</button>':'';
   let body='';
-  if(W.step===0) body=`<h2>Com quem você quer cortar?</h2><div class="opts">${ACT().map(b=>`<button class="opt" data-a="w-bar" data-id="${b.id}" aria-pressed="${W.barberId===b.id}"><span class="av" style="background:${b.color};color:#fff">${initials(b.name)}</span><b>${esc(b.name)}</b><small>${b.id==='b1'?'Dono da casa':'Barbeiro'}</small></button>`).join('')}<button class="opt" data-a="w-bar" data-id="any" aria-pressed="${W.barberId==='any'}"><span class="av">?</span><b>Tanto faz</b><small>Primeiro horário livre</small></button></div>`;
+  if(W.step===0) body=`<h2>Com quem você quer cortar?</h2><div class="opts">${ACT().map(b=>`<button class="opt" data-a="w-bar" data-id="${b.id}" aria-pressed="${W.barberId===b.id}"><span class="av" style="background:${b.color};color:#fff">${initials(b.name)}</span><b>${esc(b.name)}</b><small>${b.id==='b1'?'Dono da casa':b.admin?'Sócio · administrador':'Barbeiro'}</small></button>`).join('')}<button class="opt" data-a="w-bar" data-id="any" aria-pressed="${W.barberId==='any'}"><span class="av">?</span><b>Tanto faz</b><small>Primeiro horário livre</small></button></div>`;
   if(W.step===1) body=`${W.lock?`<div class="row" style="border:0;padding:0"><span class="av" style="background:${B(W.barberId).color};color:#fff">${initials(B(W.barberId).name)}</span><div class="grow"><div class="t">Agenda de ${esc(B(W.barberId).name)}</div><div class="s"><a href="#agendar">Prefiro outro barbeiro</a></div></div></div>`:''}<h2>Escolha o serviço</h2><div class="opts">${S.services.map(x=>`<button class="opt" data-a="w-svc" data-id="${x.id}" aria-pressed="${W.serviceId===x.id}"><b>${esc(x.name)}</b><span class="pr">${cplanoServico(x.id)?'<span style="color:var(--ok)">No plano</span>':brl(x.price)}</span><small>${x.dur} min</small></button>`).join('')}</div><div>${back}</div>`;
   if(W.step===2){
     const okDia=x=>!PLW||!Array.isArray(PLW.diasSemana)||!PLW.diasSemana.length||PLW.diasSemana.includes(new Date(x+'T12:00:00').getDay());
@@ -826,9 +846,9 @@ const subDoCliente=cid=>S.subs.filter(s=>s.clientId===cid&&s.status!=='cancelado
 const planoTxt=p=>p?`${p.cortes||4} cortes · ${p.dias||30} dias · intervalo ${p.intervalo??7} dias · ${diasTxt(p.diasSemana)}`:'';
 
 /* ---------- Conta do cliente (celular + senha) ---------- */
-let CT=null;try{CT=localStorage.getItem('maycao-cli-token')}catch(e){}
+let CT=null;try{CT=localStorage.getItem(SKP+'cli-token')}catch(e){}
 let CP=null,CMODE='entrar',CCONF=null,CBUSY=false;
-const setCT=t=>{CT=t;try{t?localStorage.setItem('maycao-cli-token',t):localStorage.removeItem('maycao-cli-token')}catch(e){}};
+const setCT=t=>{CT=t;try{t?localStorage.setItem(SKP+'cli-token',t):localStorage.removeItem(SKP+'cli-token')}catch(e){}};
 async function loadConta(){
   if(!CT||!SB)return;
   try{const {data,error}=await SB.rpc('cliente_painel',{p_token:CT});
@@ -900,7 +920,7 @@ function mensal(){
   const venc=Object.values(ult).filter(s=>subSit(s)==='vencido'&&s.fim>=addDays(TODAY,-60)).sort((a,b)=>b.fim.localeCompare(a.fim));
   const row=(s,btn)=>{const c=cli(s.clientId),p=PL(s.planId),u=subUsados(s);return `<div class="row" style="cursor:pointer" data-a="sub" data-id="${s.id}"><div class="av">${initials(c.name)}</div><div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${esc(p?.name||s.planName||'Plano')} · ${brl(+s.price||0)} · ${u}/${p?.cortes||4} cortes${subSit(s)==='ativo'?' · vence '+short(s.fim):subSit(s)==='vencido'?' · venceu '+short(s.fim):''}</div></div>${btn||`<span class="pill ${SITP[subSit(s)]}">${SITL[subSit(s)]}</span>`}</div>`};
   const receita=S.tx.filter(t=>t.cat==='Mensalidade'&&t.date>=TODAY.slice(0,8)+'01').reduce((x,t)=>x+t.value,0);
-  return head('Planos','Mensalidades dos clientes',`<button class="btn pri" data-a="sub-new">+ Mensalidade no balcão</button>`)+`
+  return head('Planos','Mensalidades dos clientes',`<div class="btns"><button class="btn pri" data-a="atendi">✂️ Atendi plano</button><button class="btn" data-a="sub-new">+ Mensalidade no balcão</button></div>`)+pontosPanel()+`
   <div class="kpis"><div class="kpi"><span class="l">Em dia</span><span class="v">${atv.length}</span><span class="h">planos ativos</span></div>
    <div class="kpi"><span class="l">A receber</span><span class="v" style="color:var(--warn)">${pend.length}</span><span class="h">${brl(pend.reduce((x,s)=>x+(+s.price||0),0))}</span></div>
    <div class="kpi"><span class="l">Vencidos</span><span class="v" style="color:var(--bad)">${venc.length}</span><span class="h">últimos 60 dias</span></div>
@@ -955,6 +975,7 @@ function planModal(id){
    <div class="fld"><label for="pl_n">Nome do plano</label><input id="pl_n" value="${esc(p.name)}" required placeholder="Ex.: Plano Corte"></div>
    <div class="frow"><div class="fld"><label for="pl_p">Preço por mês (R$)</label><input id="pl_p" type="number" step="any" min="0" value="${+p.price||0}"></div><div class="fld"><label for="pl_c">Cortes por mês</label><input id="pl_c" type="number" min="1" max="31" value="${+p.cortes||4}"></div></div>
    <div class="frow"><div class="fld"><label for="pl_i">Intervalo mínimo entre cortes (dias)</label><input id="pl_i" type="number" min="0" max="30" value="${p.intervalo??7}"></div><div class="fld"><label for="pl_d">Validade (dias)</label><input id="pl_d" type="number" min="1" max="365" value="${+p.dias||30}"></div></div>
+   <div class="fld"><label>Pontos por atendimento, para cada barbeiro</label><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">${ACT().map(b=>`<label class="sub" style="display:flex;flex-direction:column;gap:4px;margin:0;font-size:13px"><span><span class="av" style="background:${b.color};color:#fff;width:20px;height:20px;font-size:10px;display:inline-grid;vertical-align:middle">${initials(b.name)}</span> ${esc(b.name)}</span><input class="pl_pb" data-b="${b.id}" type="number" min="0" step="1" value="${ptsPara(p,b.id)}"></label>`).join('')}<label class="sub" style="display:flex;flex-direction:column;gap:4px;margin:0;font-size:13px"><span>Barbeiro novo</span><input id="pl_pts" type="number" min="0" step="1" value="${+p.pontos||0}"></label></div><span class="sub" style="font-size:12.5px">Quem atende um cliente desse plano ganha esses pontos. Hoje 1 ponto = ${brl(PV())} (muda em Ajustes → Planos → Valor do ponto).</span></div>
    <div class="fld"><label>Serviços incluídos no plano</label><div class="btns">${S.services.map(s=>`<label class="btn sm" style="gap:6px"><input type="checkbox" class="pl_s" value="${s.id}" ${(p.servicos||[]).includes(s.id)?'checked':''}> ${esc(s.name)}</label>`).join('')}</div></div>
    <div class="fld"><label>Dias da semana em que o plano vale</label><div class="btns">${[1,2,3,4,5,6,0].map(d=>`<label class="btn sm" style="gap:6px"><input type="checkbox" class="pl_w" value="${d}" ${ds.includes(d)?'checked':''}> ${DCURTO[d]}</label>`).join('')}</div><span class="sub" style="font-size:12.5px">Nenhum marcado = vale em todos os dias que a barbearia abre.</span></div>
    ${novo?'':`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pl_off" ${p.off?'checked':''}> Pausar plano (não aparece para novos clientes)</label>`}
@@ -963,7 +984,7 @@ function planModal(id){
   md.querySelector('#plform').addEventListener('submit',e=>{e.preventDefault();const er=md.querySelector('#plerr');
     const o={id:p.id,name:md.querySelector('#pl_n').value.trim(),price:Math.max(0,+md.querySelector('#pl_p').value||0),cortes:Math.max(1,Math.round(+md.querySelector('#pl_c').value||4)),
       intervalo:Math.max(0,Math.round(+md.querySelector('#pl_i').value||0)),dias:Math.max(1,Math.round(+md.querySelector('#pl_d').value||30)),
-      servicos:[...md.querySelectorAll('.pl_s:checked')].map(x=>x.value),diasSemana:[...md.querySelectorAll('.pl_w:checked')].map(x=>+x.value)};
+      pontos:Math.max(0,Math.round(+md.querySelector('#pl_pts').value||0)),pontosPor:Object.fromEntries([...md.querySelectorAll('.pl_pb')].map(x=>[x.dataset.b,Math.max(0,Math.round(+x.value||0))])),servicos:[...md.querySelectorAll('.pl_s:checked')].map(x=>x.value),diasSemana:[...md.querySelectorAll('.pl_w:checked')].map(x=>+x.value)};
     const off=md.querySelector('#pl_off');if(off&&off.checked)o.off=true;
     if(!o.name){er.textContent='Dê um nome ao plano.';er.hidden=false;return}
     if(!o.servicos.length){er.textContent='Marque pelo menos um serviço incluído.';er.hidden=false;return}
@@ -1054,17 +1075,26 @@ async function slotRun(dn,el){
   let r=null;
   for(let t=0;t<3&&!r;t++){try{const {data,error}=await SB.rpc('resultado_slot',{p_appt:dn.id});if(!error)r=data}catch(e){}if(!r)await new Promise(ok=>setTimeout(ok,600))}
   if(!r){el.remove();return}
-  if(r.bloqueado){el.innerHTML=`<p class="sub" style="margin:8px 0 0;font-size:13px">🎰 Você já girou o slot esta semana. Próximo giro a partir de ${short(r.proximo)}.</p>`;return}
-  const sb=r.simbolos||[],pool=[...new Set(((S.slot&&S.slot.maquinas)||[]).flatMap(m=>(m.itens||[]).map(i=>i.icone)).concat(sb))];
-  const N=18;
-  el.innerHTML=`<div class="slotm"><p class="slott">${esc(r.maquina||'Slot')}</p><div class="reels">${sb.map((s,i)=>`<div class="reel"><div class="strip" style="transition-duration:${1.4+i*0.55}s">${Array.from({length:N},(_,k)=>`<div class="cell">${icoSvg(k===N-1?s:pool[Math.floor(Math.random()*pool.length)])}</div>`).join('')}</div></div>`).join('')}</div><p class="slotmsg" aria-live="polite"></p></div>`;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('.strip').forEach(s=>s.style.transform=`translateY(-${(N-1)*76}px)`)));
-  setTimeout(()=>{
-    const m=el.querySelector('.slotmsg');const serv=SV(dn.serviceId);
-    if(r.ganhou){el.querySelector('.slotm').classList.add('win');
-      m.innerHTML=r.tipo==='desconto'?`🎉 <b>Ganhou ${+r.valor}% de desconto!</b><br>Seu ${esc(serv?.name||'serviço')} sai por <b>${brl(+r.price||0)}</b> <s style="opacity:.6">${brl(+r.precoOriginal||0)}</s>`:`🎉 <b>Ganhou: ${esc(r.texto||'brinde')}!</b><br>Retire na barbearia no dia do seu horário.`}
-    else m.innerHTML=`Não foi dessa vez! 😅<br><span class="sub" style="font-size:13px">Você pode girar de novo a partir de ${short(addDays(TODAY,+(S.slot&&S.slot.limiteDias)||7))}.</span>`;
-  },1400+2*550+250);
+  const bloq=!!r.bloqueado,sb=bloq?[]:(r.simbolos||[]);
+  const mq=((S.slot&&S.slot.maquinas)||[]).find(m=>m.nome===r.maquina);
+  const pool=[...new Set(((mq?[mq]:(S.slot&&S.slot.maquinas)||[])).flatMap(m=>(m.itens||[]).map(i=>i.icone)).concat(sb))];
+  const rnd=()=>pool.length?pool[Math.floor(Math.random()*pool.length)]:'estrela';
+  const N=18,idle=[rnd(),rnd(),rnd()];
+  el.innerHTML=`<div class="slotm${bloq?' off':''}"><p class="slott">${esc(r.maquina||'Slot')}</p><div class="reels">${idle.map((s0,i)=>`<div class="reel"><div class="strip" style="transition-duration:${1.4+i*0.55}s">${Array.from({length:N},(_,k)=>`<div class="cell">${icoSvg(k===0?s0:(k===N-1&&!bloq?sb[i]:rnd()))}</div>`).join('')}</div></div>`).join('')}</div>`+
+    (bloq?`<button class="slotgo" type="button" disabled>🎰 GIRAR</button><p class="slotmsg">Você já girou o slot esta semana.<br><span style="font-size:13px;opacity:.75">Próximo giro a partir de ${short(r.proximo)}.</span></p>`
+         :`<button class="slotgo" type="button">🎰 GIRAR</button><p class="slotmsg" aria-live="polite">Toque em <b>girar</b> e boa sorte!</p>`)+`</div>`;
+  if(bloq)return;
+  const go=el.querySelector('.slotgo'),m=el.querySelector('.slotmsg');
+  go.addEventListener('click',ev=>{
+    ev.stopPropagation();if(go.disabled)return;go.disabled=true;go.textContent='Girando...';m.innerHTML='';
+    el.querySelectorAll('.strip').forEach(s=>s.style.transform=`translateY(-${(N-1)*76}px)`);
+    setTimeout(()=>{
+      go.remove();const serv=SV(dn.serviceId);
+      if(r.ganhou){el.querySelector('.slotm').classList.add('win');
+        m.innerHTML=r.tipo==='desconto'?`🎉 <b>Ganhou ${+r.valor}% de desconto!</b><br>Seu ${esc(serv?.name||'serviço')} sai por <b>${brl(+r.price||0)}</b> <s style="opacity:.6">${brl(+r.precoOriginal||0)}</s>`:`🎉 <b>Ganhou: ${esc(r.texto||'brinde')}!</b><br>Retire na barbearia no dia do seu horário.`}
+      else m.innerHTML=`Não foi dessa vez! 😅<br><span style="font-size:13px;opacity:.75">Você pode girar de novo a partir de ${short(addDays(TODAY,+(S.slot&&S.slot.limiteDias)||7))}.</span>`;
+    },1400+2*550+250);
+  });
 }
 
 
@@ -1135,7 +1165,7 @@ function relDados(){
   const porPag={};ent.forEach(t=>porPag[t.method||'—']=(porPag[t.method||'—']||0)+(+t.value||0));
   const ap=S.appts.filter(a=>a.date>=ini&&a.date<=fim);
   const conc=ap.filter(a=>a.status==='concluido');
-  const com=S.barbers.map(b=>{const d=conc.filter(a=>a.barberId===b.id);const v=d.reduce((x,a)=>x+(+a.price||0),0);return{b,n:d.length,v,c:+(v*(+b.comm||0)/100).toFixed(2)}}).filter(x=>x.n);
+  const com=S.barbers.map(b=>{const d=conc.filter(a=>a.barberId===b.id);const v=d.reduce((x,a)=>x+(+a.price||0),0);return{b,n:d.length,v,pts:ptsDe(d),c:+d.reduce((x,a)=>x+ganhoA(a,b),0).toFixed(2)}}).filter(x=>x.n);
   const totCom=com.reduce((x,c)=>x+c.c,0);
   return{ini,fim,tx,ent,sai,soma,porCat,despCat,porPag,ap,conc,com,totCom,
     faltas:ap.filter(a=>a.status==='faltou').length,avulsos:conc.filter(a=>a.origin==='avulso').length,online:conc.filter(a=>a.origin==='online').length,
@@ -1155,7 +1185,7 @@ function relatorio(){
    <section class="panel"><h2>Por forma de pagamento</h2>${tab(Object.entries(r.porPag).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(k),brl(v)]),2)}</section></div>
   <div class="grid2"><section class="panel"><h2>Despesas por categoria</h2>${tab(Object.entries(r.despCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(k),brl(v)]),2)}</section>
    <section class="panel"><h2>Atendimentos</h2>${tab([['Concluídos',r.conc.length],['Agendados pelo site',r.online],['Sem agendamento',r.avulsos],['Faltas',r.faltas]],2)}</section></div>
-  <section class="panel"><h2>Comissões por barbeiro</h2>${tab(r.com.map(x=>[`<b>${esc(x.b.name)}</b>`,x.n+' atend.',brl(x.v),(+x.b.comm||0)+'%',brl(x.c)]),5)}</section>
+  <section class="panel"><h2>Comissões por barbeiro</h2>${tab(r.com.map(x=>[`<b>${esc(x.b.name)}</b>`,x.n+' atend.',brl(x.v),(+x.b.comm||0)+'%',x.pts?x.pts+' pts':'—',brl(x.c)]),6)}<p class="sub" style="margin:6px 0 0;font-size:12.5px">Comissão = % sobre os serviços + pontos dos atendimentos de plano (${brl(PV())} por ponto).</p></section>
   <section class="panel" style="padding:12px 6px"><h2 style="padding:0 10px">Todos os lançamentos do mês</h2><div class="tbl"><table><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th class="hide-sm">Forma</th><th class="r">Valor</th></tr></thead><tbody>
    ${r.tx.map(t=>`<tr><td class="num">${short(t.date)}</td><td>${esc(t.desc)}</td><td>${esc(t.cat||'')}</td><td class="hide-sm">${esc(t.method||'')}</td><td class="r num" style="color:${t.type==='in'?'var(--ok)':'var(--bad)'};font-weight:700">${t.type==='in'?'+':'−'} ${brl(+t.value||0)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhum lançamento.</td></tr>'}
   </tbody></table></div></section>`;
@@ -1168,7 +1198,7 @@ function relCSV(){
   add(q('FATURAMENTO POR TIPO'));Object.entries(r.porCat).forEach(([k,v])=>add(q(k),n(v)));add('');
   add(q('POR FORMA DE PAGAMENTO'));Object.entries(r.porPag).forEach(([k,v])=>add(q(k),n(v)));add('');
   add(q('DESPESAS POR CATEGORIA'));Object.entries(r.despCat).forEach(([k,v])=>add(q(k),n(v)));add('');
-  add(q('COMISSÕES'));add(q('Barbeiro'),q('Atendimentos'),q('Faturado'),q('%'),q('Comissão'));r.com.forEach(x=>add(q(x.b.name),x.n,n(x.v),x.b.comm||0,n(x.c)));add('');
+  add(q('COMISSÕES'));add(q('Barbeiro'),q('Atendimentos'),q('Faturado'),q('%'),q('Pontos de plano'),q('Comissão'));r.com.forEach(x=>add(q(x.b.name),x.n,n(x.v),x.b.comm||0,x.pts,n(x.c)));add(q('Valor do ponto'),n(PV()));add('');
   add(q('LANÇAMENTOS'));add(q('Data'),q('Tipo'),q('Categoria'),q('Descrição'),q('Forma'),q('Valor'));
   r.tx.forEach(t=>add(q(t.date.split('-').reverse().join('/')),q(t.type==='in'?'Entrada':'Saída'),q(t.cat||''),q(t.desc||''),q(t.method||''),(t.type==='in'?'':'-')+n(t.value)));
   const blob=new Blob(['﻿'+L.join('\r\n')],{type:'text/csv;charset=utf-8'});
@@ -1181,23 +1211,23 @@ const CFG=window.MAYCAO_CONFIG||{};
 const SB=(window.supabase&&CFG.SUPABASE_URL&&/^https:\/\//.test(CFG.SUPABASE_URL)&&CFG.SUPABASE_ANON_KEY&&!/COLE/.test(CFG.SUPABASE_ANON_KEY))
   ?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
 const COLS=['appts','clients','tx','products','payouts','subs'];
-const PUBB=['id','name','slug','color','off'];
+const PUBB=['id','name','slug','color','off','admin'];
 let LOADERR='';
 const comTempo=(pr,ms)=>Promise.race([pr,new Promise((_,rj)=>setTimeout(()=>rj(new Error('tempo')),ms))]);
 const msgErro=e=>/tempo|fetch|network|Failed/i.test(String(e&&e.message||e))?'O servidor demorou para responder. Confira a internet e tente de novo.':'O servidor respondeu com erro: '+String(e&&e.message||e).slice(0,140);
 async function carregar(){LOADERR='';render();try{await comTempo(loadAll(),25000);listen()}catch(e){console.warn(e);LOADERR=msgErro(e);setOnline(false)}render()}
 let SESSION=null,READY=false,SNAP={},CFGSNAP='',syncT=null,syncing=false,chan=null,tempPin=null;
-let donoPin=null;try{donoPin=sessionStorage.getItem('maycao-dpin')}catch(e){}
-const setDonoPin=p=>{donoPin=p;try{p?sessionStorage.setItem('maycao-dpin',p):sessionStorage.removeItem('maycao-dpin')}catch(e){}};
+let donoPin=null;try{donoPin=sessionStorage.getItem(SKP+'dpin')}catch(e){}
+const setDonoPin=p=>{donoPin=p;try{p?sessionStorage.setItem(SKP+'dpin',p):sessionStorage.removeItem(SKP+'dpin')}catch(e){}};
 function syncAppt(){} function syncCfg(){}
 function setSync(on){setOnline(on)}
 function setOnline(on){const t=document.getElementById('syncTag');if(t){t.className='sync '+(on?'on':'off');t.textContent=on?'Online':'Sem internet · salvo no aparelho'}}
 function pubCfg(){return{barbers:S.barbers.map(b=>{const o={};PUBB.forEach(k=>{if(b[k]!==undefined&&b[k]!==false)o[k]=b[k]});return o}),services:S.services,hours:S.hours,info:S.info,plans:S.plans||[],slot:S.slot||{ativo:false,limiteDias:7,maquinas:[]}}}
-function privCfg(){const comm={};S.barbers.forEach(b=>comm[b.id]=+b.comm||0);return{comm}}
+function privCfg(){const comm={};S.barbers.forEach(b=>comm[b.id]=+b.comm||0);return{comm,pontoValor:+S.pontoValor||0}}
 const cfgKey=()=>JSON.stringify([pubCfg(),privCfg()]);
 function applyCfg(pub,priv,status){
   if(pub&&Array.isArray(pub.barbers)){
-    const comm=(priv&&priv.comm)||{},st={},old={};(status||[]).forEach(r=>st[r.barber_id]=r.troca_obrigatoria);S.barbers.forEach(b=>old[b.id]=b);
+    const comm=(priv&&priv.comm)||{},st={},old={};if(priv&&priv.pontoValor!=null)S.pontoValor=+priv.pontoValor||0;(status||[]).forEach(r=>st[r.barber_id]=r.troca_obrigatoria);S.barbers.forEach(b=>old[b.id]=b);
     S.barbers=pub.barbers.map(b=>({...b,comm:comm[b.id]!=null?+comm[b.id]:(old[b.id]?old[b.id].comm||0:0),mustChange:st[b.id]!=null?!!st[b.id]:!!(old[b.id]&&old[b.id].mustChange)}));
     S.services=pub.services||[];S.plans=Array.isArray(pub.plans)?pub.plans:[];S.slot=pub.slot||S.slot||null;if(pub.hours)S.hours=pub.hours;S.info={...DEF_INFO,...(pub.info||{})};
   }
@@ -1229,8 +1259,10 @@ async function flush(){
     for(const c in byCol){const {error}=await SB.from('registros').delete().eq('colecao',c).in('id',byCol[c]);if(error)throw error;byCol[c].forEach(id=>delete SNAP[c+'|'+id])}
     const ck=cfgKey();
     if(ck!==CFGSNAP&&isDono()&&donoPin){
-      const {data,error}=await SB.rpc('salvar_config',{p_pin_dono:donoPin,p_publica:pubCfg(),p_privada:privCfg()});if(error)throw error;
-      if(data===false){toast('A senha do Maycão não confere. Entre de novo.');user=null;setDonoPin(null);await loadCfg();render()}
+      let rs=await SB.rpc('salvar_config_adm',{p_barber:user,p_pin:donoPin,p_publica:pubCfg(),p_privada:privCfg()});
+      if(rs.error&&user==='b1'&&/salvar_config_adm|PGRST202|not find|does not exist/i.test(JSON.stringify(rs.error)))rs=await SB.rpc('salvar_config',{p_pin_dono:donoPin,p_publica:pubCfg(),p_privada:privCfg()});
+      const {data,error}=rs;if(error)throw error;
+      if(data===false){toast(user==='b1'?'A senha do Maycão não confere. Entre de novo.':'Sua senha não confere ou você não é mais administrador. Entre de novo.');user=null;setDonoPin(null);await loadCfg();render()}
       else{CFGSNAP=ck;const st=await SB.rpc('equipe_status');if(!st.error)applyCfg(pubCfg(),privCfg(),st.data)}
     }
     setOnline(true);
@@ -1262,7 +1294,7 @@ function deviceLogin(){return `<div class="login"><p class="brand" style="font-s
 let instEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;rr()});
 const installBtn=()=>instEvt?'<button class="btn sm" data-a="install">📲 Instalar o app</button>':'';
-async function deviceSignOut(){try{await SB.auth.signOut()}catch(e){}SESSION=null;READY=false;user=null;setDonoPin(null);SNAP={};try{localStorage.removeItem(CACHE);sessionStorage.removeItem('maycao-user')}catch(e){}
+async function deviceSignOut(){try{await SB.auth.signOut()}catch(e){}SESSION=null;READY=false;user=null;setDonoPin(null);SNAP={};try{localStorage.removeItem(CACHE);sessionStorage.removeItem(SKP+'user')}catch(e){}
   if(chan){try{SB.removeChannel(chan)}catch(e){}chan=null}location.hash='';location.reload()}
 
 /* ---------- Clientes ---------- */
@@ -1290,7 +1322,7 @@ function pfShift(o,d){const n={...o};if(o.type==='semana')n.wk=addDays(o.wk,7*d)
 function pfStats(o){const[a,b]=pfRange(o);const inR=d=>d>=a&&d<=b;
   const done=S.appts.filter(x=>x.status==='concluido'&&inR(x.date));const txi=S.tx.filter(t=>t.type==='in'&&inR(t.date));const txo=S.tx.filter(t=>t.type==='out'&&inR(t.date));
   const serv=done.reduce((s,x)=>s+x.price,0),prod=txi.filter(t=>t.cat==='Produto').reduce((s,t)=>s+t.value,0);
-  const comm=done.reduce((s,x)=>s+x.price*((B(x.barberId)||{comm:0}).comm)/100,0);
+  const comm=done.reduce((s,x)=>s+ganhoA(x),0);
   const first={};S.appts.filter(x=>x.status==='concluido').forEach(x=>{if(!first[x.clientId]||x.date<first[x.clientId])first[x.clientId]=x.date});
   return{a,b,done,serv,prod,total:serv+prod,out:txo.reduce((s,t)=>s+t.value,0),comm,faltas:S.appts.filter(x=>x.status==='faltou'&&inR(x.date)).length,novos:Object.values(first).filter(inR).length}}
 const pfLabel=o=>o.type==='semana'?`${short(o.wk)} a ${short(addDays(o.wk,6))}`:o.type==='ano'?String(o.y):`${MESES[o.m]} de ${o.y}`;
@@ -1303,7 +1335,7 @@ function performance(){
   let labels=[],vals=[],hi=-1;
   if(PF.type==='ano'){for(let m=0;m<12;m++){const r=pfStats({type:'mes',y:PF.y,m});labels.push(MESES[m].slice(0,3).toLowerCase());vals.push(r.total);if(PF.y+'-'+pad(m+1)===TODAY.slice(0,7))hi=m}}
   else{let d=st.a,i=0;while(d<=st.b){const v=S.tx.filter(t=>t.type==='in'&&t.date===d).reduce((s,t)=>s+t.value,0);labels.push(PF.type==='semana'?WD[new Date(d+'T12:00:00').getDay()]:String(+d.slice(8)));vals.push(v);if(d===TODAY)hi=i;d=addDays(d,1);i++}}
-  const byB=S.barbers.map(b=>{const d=st.done.filter(x=>x.barberId===b.id);const v=d.reduce((s,x)=>s+x.price,0);return{b,n:d.length,v,c:v*b.comm/100}}).filter(x=>!x.b.off||x.n).sort((a,b)=>b.v-a.v);
+  const byB=S.barbers.map(b=>{const d=st.done.filter(x=>x.barberId===b.id);const v=d.reduce((s,x)=>s+x.price,0);return{b,n:d.length,v,c:d.reduce((s,x)=>s+ganhoA(x,b),0)}}).filter(x=>!x.b.off||x.n).sort((a,b)=>b.v-a.v);
   const bySv=S.services.map(sv=>{const d=st.done.filter(x=>x.serviceId===sv.id);return{sv,n:d.length,v:d.reduce((s,x)=>s+x.price,0)}}).filter(x=>x.n).sort((a,b)=>b.v-a.v);
   const maxS=Math.max(1,...bySv.map(x=>x.v));const years=[...new Set([+TODAY.slice(0,4)-2,+TODAY.slice(0,4)-1,+TODAY.slice(0,4),PF.y])].sort();
   const picker=PF.type==='mes'?`<select id="pf_m" aria-label="Mês">${MESES.map((n,i)=>`<option value="${i}" ${i===PF.m?'selected':''}>${n}</option>`).join('')}</select><select id="pf_y" aria-label="Ano">${years.map(y=>`<option ${y===PF.y?'selected':''}>${y}</option>`).join('')}</select>`:PF.type==='ano'?`<select id="pf_y" aria-label="Ano">${years.map(y=>`<option ${y===PF.y?'selected':''}>${y}</option>`).join('')}</select>`:`<span class="daylabel" style="min-width:0">${pfLabel(PF)}</span>`;
@@ -1324,29 +1356,37 @@ function performance(){
   </div>`;
 }
 let comWk=CUR_WK;
+/* ---------- Acerto corrido: o que o Maycão deve desde o último pagamento ---------- */
+function pagosIdx(){const ids=new Set(),wk=new Set();(S.payouts||[]).forEach(p=>{if(Array.isArray(p.ids))p.ids.forEach(i=>ids.add(i));else if(p.week)wk.add(p.barberId+'|'+p.week)});return{ids,wk}}
+function saldoB(b,ix){ix=ix||pagosIdx();
+  const l=S.appts.filter(a=>a.barberId===b.id&&a.status==='concluido'&&a.date<=TODAY&&!ix.ids.has(a.id)&&!ix.wk.has(b.id+'|'+weekStart(a.date))).sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time));
+  const v=+l.reduce((s,a)=>s+ganhoA(a,b),0).toFixed(2);
+  const ult=(S.payouts||[]).filter(p=>p.barberId===b.id).sort((x,y)=>String(y.em||y.date).localeCompare(String(x.em||x.date)))[0]||null;
+  return{l,v,n:l.length,pts:ptsDe(l),fat:l.reduce((s,a)=>s+(+a.price||0),0),de:l.length?l[0].date:null,ate:l.length?l[l.length-1].date:null,ult}}
+let PAYCONF=null;
 function comissoes(){
-  const bs=S.barbers.filter(b=>b.comm>0&&(!b.off||S.appts.some(a=>a.barberId===b.id&&a.status==='concluido'&&weekStart(a.date)===comWk)));
-  const sum=wk=>bs.reduce((o,b)=>{const w=wkInfo(b,wk);o.earned+=w.earned;o.paid+=w.paid;o.due+=w.due;o.fc+=w.forecast;return o},{earned:0,paid:0,due:0,fc:0});
-  const last=sum(addDays(CUR_WK,-7)),cur=sum(CUR_WK),next=sum(addDays(CUR_WK,7));
-  let pend=0;S.barbers.filter(b=>b.comm>0).forEach(b=>{for(let k=2;k<=8;k++)pend+=wkInfo(b,addDays(CUR_WK,-7*k)).due});pend+=last.due;
-  const isFut=comWk>CUR_WK;
-  const rows=bs.map(b=>{const w=wkInfo(b,comWk);let st,act='';
-    if(isFut){st=`<span class="pill p-agendado">Previsão</span>`}
-    else if(w.earned<=0){st=`<span class="sub" style="font-size:12.5px">Sem atendimentos</span>`}
-    else if(w.due<=0){st=`<span class="pill p-ok">Pago ${short(w.pay[w.pay.length-1].date)}</span>`;act=`<button class="btn sm ghost" data-a="pay-undo" data-id="${b.id}">Desfazer</button>`}
-    else{st=w.paid?`<span class="pill p-baixo">Falta ${brl(w.due)}</span>`:comWk===CUR_WK?`<span class="pill p-confirmado">Acumulando</span>`:`<span class="pill p-zerado">A pagar</span>`;act=`<button class="btn sm pri" data-a="pay" data-id="${b.id}">Pagar ${brl(w.due)}</button>`}
-    return `<tr><td><b>${esc(b.name)}</b><div class="sub" style="margin:0;font-size:12px">${b.comm}%${b.off?' · saiu':''}</div></td><td class="r num">${w.n}</td><td class="r num hide-sm">${brl(w.fat)}</td><td class="r num"><b>${brl(isFut?w.forecast:w.earned)}</b>${!isFut&&w.forecast?`<div class="sub" style="margin:0;font-size:11.5px">+ ${brl(w.forecast)} previsto</div>`:''}</td><td class="r"><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${st}${act}</div></td></tr>`}).join('');
-  const hist=(S.payouts||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.week.localeCompare(a.week)).slice(0,12);
-  return finTabs()+head('Comissões','Fechamento semanal, de segunda a sábado')+`
+  const ix=pagosIdx();
+  const bs=S.barbers.filter(b=>(+b.comm||0)>0||saldoB(b,ix).v>0).filter(b=>!b.off||saldoB(b,ix).v>0);
+  const ss=bs.map(b=>({b,s:saldoB(b,ix)}));
+  const total=ss.reduce((t,x)=>t+x.s.v,0);
+  const mes=TODAY.slice(0,8)+'01';
+  const pagoMes=(S.payouts||[]).filter(p=>p.date>=mes).reduce((t,p)=>t+(+p.value||0),0);
+  const rows=ss.map(({b,s})=>{
+    const ult=s.ult?`Último pagamento: ${brl(+s.ult.value||0)} em ${short(s.ult.date)}`:'Ainda sem pagamento registrado';
+    const act=s.v>0?(PAYCONF===b.id?`<button class="btn sm danger" data-a="pay" data-id="${b.id}">Confirmar: paguei ${brl(s.v)}</button><button class="btn sm ghost" data-a="pay-cancel">Voltar</button>`:`<button class="btn sm pri" data-a="pay" data-id="${b.id}">✓ Já paguei</button>`):`<span class="pill p-ok">Em dia</span>`;
+    return `<div class="row" style="flex-wrap:wrap;gap:10px"><span class="av" style="background:${b.color};color:#fff">${initials(b.name)}</span><div class="grow" style="min-width:180px"><div class="t">${esc(b.name)} <span class="sub" style="font-size:12px">· ${+b.comm||0}%${b.off?' · saiu':''}</span></div>
+      <div class="s">${s.n?`${s.n} atendimento${s.n===1?'':'s'} de ${short(s.de)} a ${short(s.ate)}${s.pts?' · '+s.pts+' pts de plano':''}`:'Nada a pagar'}</div><div class="s" style="font-size:12px">${ult}</div></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><b class="num" style="font-size:20px;color:${s.v>0?'var(--bad)':'var(--ok)'}">${brl(s.v)}</b><div class="btns" style="flex-wrap:nowrap">${act}</div></div></div>`}).join('');
+  const hist=(S.payouts||[]).slice().sort((a,b)=>String(b.em||b.date).localeCompare(String(a.em||a.date))).slice(0,15);
+  const ultimoDe={};hist.forEach(p=>{if(!ultimoDe[p.barberId])ultimoDe[p.barberId]=p.id});
+  return finTabs()+head('Comissões','Quanto você deve para cada barbeiro desde o último pagamento')+`
   <div class="kpis">
-    <div class="kpi"><span class="l">Semana passada</span><span class="v" style="color:${last.due>0?'var(--bad)':'var(--ok)'}">${brl(last.due>0?last.due:last.paid)}</span><span class="h">${last.due>0?'ainda a pagar':last.paid?'já pago':'sem comissões'}</span></div>
-    <div class="kpi"><span class="l">Esta semana</span><span class="v">${brl(cur.earned)}</span><span class="h">até agora · fecha em ~${brl(cur.earned+cur.fc)}</span></div>
-    <div class="kpi"><span class="l">Semana que vem</span><span class="v">${brl(next.fc)}</span><span class="h">previsão pelos horários marcados</span></div>
-    <div class="kpi"><span class="l">Total pendente</span><span class="v" style="color:${pend>0?'var(--bad)':'var(--ok)'}">${brl(pend)}</span><span class="h">semanas fechadas sem pagar</span></div>
+    <div class="kpi"><span class="l">A pagar agora</span><span class="v" style="color:${total>0?'var(--bad)':'var(--ok)'}">${brl(total)}</span><span class="h">somando todos os barbeiros</span></div>
+    <div class="kpi"><span class="l">Pago no mês</span><span class="v">${brl(pagoMes)}</span><span class="h">em comissões e pontos</span></div>
   </div>
-  <section class="panel" style="padding:12px 6px"><div class="ph" style="padding:0 10px;flex-wrap:wrap"><h2>${wkLabel(comWk)} · ${short(comWk)} a ${short(addDays(comWk,5))}</h2><div class="seg"><button data-a="cw-nav" data-d="-1" aria-label="Semana anterior">‹</button><button data-a="cw-nav" data-d="0" aria-pressed="${comWk===CUR_WK}">Esta</button><button data-a="cw-nav" data-d="1" aria-label="Próxima semana">›</button></div></div>
-  <div class="tbl"><table><thead><tr><th>Barbeiro</th><th class="r">Atend.</th><th class="r hide-sm">Faturado</th><th class="r">${isFut?'Previsão':'Comissão'}</th><th class="r">Situação</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="empty">Nenhum barbeiro comissionado.</td></tr>'}</tbody></table></div></section>
-  <section class="panel"><h2>Pagamentos feitos</h2><div class="list">${hist.map(p=>{const b=B(p.barberId);return `<div class="row"><span class="av" style="background:${b?b.color:'var(--muted)'};color:#fff">${b?initials(b.name):'?'}</span><div class="grow"><div class="t">${esc(b?b.name:'Barbeiro')}</div><div class="s">Semana de ${short(p.week)} a ${short(addDays(p.week,5))} · pago em ${short(p.date)}</div></div><b class="num" style="color:var(--ok)">${brl(p.value)}</b></div>`}).join('')||'<p class="empty">Nenhum pagamento registrado.</p>'}</div></section>`;
+  <section class="panel"><h2>Acerto com os barbeiros</h2><div class="list">${rows||'<p class="empty">Nenhum barbeiro comissionado.</p>'}</div>
+  <p class="sub" style="margin:0;font-size:12.5px">O valor soma a comissão dos serviços e os pontos dos planos de cada atendimento ainda não pago. Quando você pagar, toque em <b>Já paguei</b>: o valor volta a zero e começa a contar de novo a partir dos próximos atendimentos.</p></section>
+  <section class="panel"><h2>Pagamentos feitos</h2><div class="list">${hist.map(p=>{const b=B(p.barberId);return `<div class="row"><span class="av" style="background:${b?b.color:'var(--muted)'};color:#fff">${b?initials(b.name):'?'}</span><div class="grow"><div class="t">${esc(b?b.name:'Barbeiro')}</div><div class="s">Pago em ${short(p.date)} · ${Array.isArray(p.ids)?`${p.ids.length} atendimento${p.ids.length===1?'':'s'}${p.de?` de ${short(p.de)} a ${short(p.ate)}`:''}${p.pts?' · '+p.pts+' pts':''}`:`semana de ${short(p.week)}`}</div></div><b class="num" style="color:var(--ok)">${brl(+p.value||0)}</b>${ultimoDe[p.barberId]===p.id?`<button class="btn sm ghost" data-a="pay-undo" data-id="${p.id}" title="Desfazer este pagamento">Desfazer</button>`:''}</div>`}).join('')||'<p class="empty">Nenhum pagamento registrado.</p>'}</div></section>`;
 }
 function financeiro(){
   if(!isDono())return meusGanhos();
@@ -1358,7 +1398,7 @@ function financeiro(){
   const inn=txs.filter(t=>t.type==='in').reduce((s,t)=>s+t.value,0);
   const out=txs.filter(t=>t.type==='out').reduce((s,t)=>s+t.value,0);
   const done=S.appts.filter(a=>a.status==='concluido'&&a.date>=from&&a.date<=TODAY);
-  const comm=S.barbers.filter(b=>!b.off||done.some(a=>a.barberId===b.id)).map(b=>{const d=done.filter(a=>a.barberId===b.id);const v=d.reduce((s,a)=>s+a.price,0);return{b,n:d.length,v,c:v*b.comm/100}});
+  const comm=S.barbers.filter(b=>!b.off||done.some(a=>a.barberId===b.id)).map(b=>{const d=done.filter(a=>a.barberId===b.id);const v=d.reduce((s,a)=>s+a.price,0);return{b,n:d.length,v,pts:ptsDe(d),c:d.reduce((s,a)=>s+ganhoA(a,b),0)}});
   const totalComm=comm.reduce((s,x)=>s+x.c,0);
   const byPay=PAYS.map(p=>({p,v:txs.filter(t=>t.type==='in'&&t.method===p).reduce((s,t)=>s+t.value,0)}));
   const maxP=Math.max(1,...byPay.map(x=>x.v));
@@ -1386,7 +1426,7 @@ function financeiro(){
     <section class="panel"><h2>Formas de pagamento</h2><div class="bars">${byPay.map(x=>`<div class="bar"><div class="bt"><span>${x.p}</span><span class="num">${brl(x.v)}</span></div><div class="bk"><i style="width:${x.v/maxP*100}%"></i></div></div>`).join('')}</div></section>
   </div>
   <section class="panel" style="padding:12px 6px"><h2 style="padding:0 10px">Comissões</h2><div class="tbl"><table><thead><tr><th>Barbeiro</th><th class="r">Atend.</th><th class="r">Faturado</th><th class="r">%</th><th class="r">Comissão</th></tr></thead><tbody>
-    ${comm.map(x=>`<tr><td><b>${esc(x.b.name)}</b>${x.b.off?' <span class="sub" style="font-size:12px">(saiu)</span>':''}${x.b.comm===0&&x.b.id==='b1'?' <span class="sub" style="font-size:12px">(dono)</span>':''}</td><td class="r num">${x.n}</td><td class="r num">${brl(x.v)}</td><td class="r num"><button class="btn sm ghost" data-a="comm" data-id="${x.b.id}">${x.b.comm}% ✎</button></td><td class="r num"><b>${brl(x.c)}</b></td></tr>`).join('')}
+    ${comm.map(x=>`<tr><td><b>${esc(x.b.name)}</b>${x.b.off?' <span class="sub" style="font-size:12px">(saiu)</span>':''}${x.b.comm===0&&x.b.id==='b1'?' <span class="sub" style="font-size:12px">(dono)</span>':''}</td><td class="r num">${x.n}</td><td class="r num">${brl(x.v)}</td><td class="r num"><button class="btn sm ghost" data-a="comm" data-id="${x.b.id}">${x.b.comm}% ✎</button></td><td class="r num"><b>${brl(x.c)}</b>${x.pts?`<div class="sub" style="margin:0;font-size:11.5px">inclui ${x.pts} pts</div>`:''}</td></tr>`).join('')}
   </tbody></table></div></section>
   <section class="panel" style="padding:12px 6px"><h2 style="padding:0 10px">Lançamentos</h2><div class="tbl"><table><thead><tr><th>Data</th><th>Descrição</th><th class="hide-sm">Forma</th><th class="r">Valor</th></tr></thead><tbody>
     ${list.map(t=>`<tr><td class="num">${short(t.date)}</td><td><div style="font-weight:600">${esc(t.desc)}</div><div class="sub" style="margin:0;font-size:12px">${esc(t.cat)}</div></td><td class="hide-sm">${esc(t.method||'')}</td><td class="r num" style="color:${t.type==='in'?'var(--ok)':'var(--bad)'};font-weight:700">${t.type==='in'?'+':'−'} ${brl(t.value)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nenhum lançamento no período.</td></tr>'}
@@ -1397,10 +1437,10 @@ function meusGanhos(){
   const me=B(user);
   const from=per==='hoje'?TODAY:per==='semana'?addDays(TODAY,-6):TODAY.slice(0,8)+'01';
   const done=S.appts.filter(a=>a.barberId===user&&a.status==='concluido'&&a.date>=from&&a.date<=TODAY).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
-  const fat=done.reduce((s,a)=>s+a.price,0), com=fat*me.comm/100;
+  const fat=done.reduce((s,a)=>s+a.price,0), com=done.reduce((s,a)=>s+ganhoA(a,me),0), pts=ptsDe(done);
   const faltas=S.appts.filter(a=>a.barberId===user&&a.status==='faltou'&&a.date>=from&&a.date<=TODAY).length;
   const days=[];for(let i=13;i>=0;i--)days.push(addDays(TODAY,-i));
-  const vals=days.map(d=>S.appts.filter(a=>a.barberId===user&&a.status==='concluido'&&a.date===d).reduce((s,a)=>s+a.price*me.comm/100,0));
+  const vals=days.map(d=>S.appts.filter(a=>a.barberId===user&&a.status==='concluido'&&a.date===d).reduce((s,a)=>s+ganhoA(a,me),0));
   const top=Math.max(50,Math.ceil(Math.max(...vals)/100)*100);
   const Wd=640,H=180,L=40,Bt=24,T=10,bw=(Wd-L-8)/14,y=v=>T+(H-T-Bt)*(1-v/top);
   let svg=`<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Minha comissão por dia">`;
@@ -1411,16 +1451,17 @@ function meusGanhos(){
   <div class="kpis">
     <div class="kpi"><span class="l">Atendimentos</span><span class="v">${done.length}</span><span class="h">${faltas} faltas</span></div>
     <div class="kpi"><span class="l">Faturado</span><span class="v">${brl(fat)}</span><span class="h">em serviços</span></div>
-    <div class="kpi"><span class="l">Minha comissão</span><span class="v" style="color:var(--ok)">${brl(com)}</span><span class="h">${me.comm}% do faturado</span></div>
+    <div class="kpi"><span class="l">Minha comissão</span><span class="v" style="color:var(--ok)">${brl(com)}</span><span class="h">${me.comm}% do faturado${pts?' + pontos':''}</span></div>
+    <div class="kpi"><span class="l">Pontos de plano</span><span class="v">${pts} pts</span><span class="h">${(+me.comm||0)>0?brl(pts*PV())+' · '+brl(PV())+' cada':'cortes pelo plano'}</span></div>
     <div class="kpi"><span class="l">Ticket médio</span><span class="v">${brl(done.length?fat/done.length:0)}</span><span class="h">por cliente</span></div>
   </div>
-  ${(()=>{const L=wkInfo(me,addDays(CUR_WK,-7)),Cw=wkInfo(me,CUR_WK),N=wkInfo(me,addDays(CUR_WK,7));return `<section class="panel"><h2>Minha comissão por semana</h2><div class="list">
-    <div class="row"><div class="grow"><div class="t">Semana passada</div><div class="s">${short(addDays(CUR_WK,-7))} a ${short(addDays(CUR_WK,-2))}</div></div><b class="num">${brl(L.earned)}</b>${L.earned?(L.due>0?'<span class="pill p-zerado">A receber</span>':'<span class="pill p-ok">Recebido</span>'):''}</div>
-    <div class="row"><div class="grow"><div class="t">Esta semana</div><div class="s">até agora · + ${brl(Cw.forecast)} pelos horários marcados</div></div><b class="num">${brl(Cw.earned)}</b><span class="pill p-confirmado">Acumulando</span></div>
-    <div class="row"><div class="grow"><div class="t">Semana que vem</div><div class="s">previsão pelos horários marcados</div></div><b class="num">${brl(N.forecast)}</b></div></div></section>`})()}
+  ${(()=>{const s=saldoB(me),ps=(S.payouts||[]).filter(p=>p.barberId===me.id).sort((a,b)=>String(b.em||b.date).localeCompare(String(a.em||a.date))).slice(0,6);return (+me.comm||0)>0?`<section class="panel"><h2>Acerto com o Maycão</h2><div class="list">
+    <div class="row"><div class="grow"><div class="t">A receber</div><div class="s">${s.n?`${s.n} atendimento${s.n===1?'':'s'} desde ${short(s.de)}${s.pts?' · '+s.pts+' pts de plano':''}`:'Tudo pago até agora'}</div></div><b class="num" style="font-size:20px;color:${s.v>0?'var(--warn)':'var(--ok)'}">${brl(s.v)}</b></div>
+    ${ps.map(p=>`<div class="row"><div class="grow"><div class="t">Recebido em ${short(p.date)}</div><div class="s">${Array.isArray(p.ids)?`${p.ids.length} atendimento${p.ids.length===1?'':'s'}${p.de?` de ${short(p.de)} a ${short(p.ate)}`:''}`:`semana de ${short(p.week)}`}</div></div><b class="num" style="color:var(--ok)">${brl(+p.value||0)}</b><span class="pill p-ok">Pago</span></div>`).join('')}
+    </div></section>`:''})()}
   <section class="panel chart"><div class="ph"><h2>Comissão por dia</h2><span class="sub" style="margin:0;font-size:12px">últimos 14 dias</span></div>${svg}</section>
   <section class="panel" style="padding:12px 6px"><h2 style="padding:0 10px">Meus atendimentos</h2><div class="tbl"><table><thead><tr><th>Data</th><th>Cliente</th><th class="r">Valor</th><th class="r">Comissão</th></tr></thead><tbody>
-  ${done.slice(0,30).map(a=>`<tr><td class="num">${short(a.date)} ${a.time}</td><td><div style="font-weight:600">${esc(C(a.clientId).name)}</div><div class="sub" style="margin:0;font-size:12px">${esc(SV(a.serviceId).name)}</div></td><td class="r num">${brl(a.price)}</td><td class="r num" style="color:var(--ok);font-weight:700">${brl(a.price*me.comm/100)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nenhum atendimento no período.</td></tr>'}
+  ${done.slice(0,30).map(a=>`<tr><td class="num">${short(a.date)} ${a.time}</td><td><div style="font-weight:600">${esc(C(a.clientId).name)}</div><div class="sub" style="margin:0;font-size:12px">${esc(SV(a.serviceId).name)}</div></td><td class="r num">${a.plano?'plano · '+ptsA(a)+' pts':brl(a.price)}</td><td class="r num" style="color:var(--ok);font-weight:700">${brl(ganhoA(a,me))}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nenhum atendimento no período.</td></tr>'}
   </tbody></table></div></section>`;
 }
 
@@ -1452,20 +1493,75 @@ function closeM(){ov.hidden=true;md.innerHTML=''}
 const mh=(t,sub='')=>`<div class="mh"><div><h3>${t}</h3>${sub?`<p class="sub" style="margin-top:6px">${sub}</p>`:''}</div><button class="btn sm ghost x" data-a="close" aria-label="Fechar">✕</button></div>`;
 let toastT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 
+function pontosPanel(){
+  const ini=TODAY.slice(0,8)+'01';
+  const done=S.appts.filter(a=>a.plano&&a.status==='concluido'&&a.date>=ini&&a.date<=TODAY);
+  const bs=(isDono()?S.barbers:[B(user)]).map(b=>{const d=done.filter(a=>a.barberId===b.id);return{b,n:d.length,p:ptsDe(d),v:d.reduce((s,a)=>s+ganhoA(a,b),0)}}).filter(x=>x.n||(!x.b.off&&isDono()&&(+x.b.comm||0)>0));
+  if(!bs.length)return '';
+  return `<section class="panel"><div class="ph"><h2>${isDono()?'Atendimentos de plano no mês':'Meus pontos no mês'}</h2><span class="sub" style="margin:0;font-size:12.5px">1 ponto = ${brl(PV())}</span></div><div class="list">${bs.map(x=>`<div class="row"><span class="av" style="background:${x.b.color};color:#fff">${initials(x.b.name)}</span><div class="grow"><div class="t">${esc(x.b.name)}</div><div class="s">${x.n} atendimento${x.n===1?'':'s'} de plano${(+x.b.comm||0)>0?'':' · não comissionado'}</div></div><b class="num">${x.p} pts</b>${(+x.b.comm||0)>0?`<b class="num" style="color:var(--ok);min-width:84px;text-align:right">${brl(x.v)}</b>`:''}</div>`).join('')}</div></section>`;
+}
+const semAc=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function ultimaSub(cid){let u=null;S.subs.filter(s=>s.clientId===cid&&s.status!=='cancelado').forEach(s=>{if(!u||String(s.criado||'')>String(u.criado||''))u=s});return u}
+function atendiModal(){
+  openM(mh('Atendi um cliente do plano','Procure pelo nome ou celular')+`<input id="at_q" placeholder="Nome ou celular do cliente" autocomplete="off" style="width:100%"><div class="list" id="at_l" style="margin-top:10px;max-height:55vh;overflow:auto"></div>`);
+  const q=md.querySelector('#at_q'),l=md.querySelector('#at_l');
+  const subs=[...new Set(S.subs.filter(s=>s.status!=='cancelado').map(s=>s.clientId))].map(ultimaSub).filter(Boolean);
+  const draw=()=>{const t=semAc(q.value.trim()),dg=q.value.replace(/\D/g,'');
+    const r=subs.map(s=>({s,c:C(s.clientId)||{name:'Cliente',phone:''}})).filter(x=>!t||semAc(x.c.name).includes(t)||(dg.length>=3&&String(x.c.phone).replace(/\D/g,'').includes(dg)))
+      .sort((a,b)=>({ativo:0,pendente:1,vencido:2}[subSit(a.s)]-{ativo:0,pendente:1,vencido:2}[subSit(b.s)])||a.c.name.localeCompare(b.c.name)).slice(0,30);
+    l.innerHTML=r.map(x=>{const p=PL(x.s.planId);return `<button class="row" type="button" data-a="at-pick" data-id="${x.s.id}" style="width:100%;text-align:left;cursor:pointer;background:none;border:0;border-bottom:1px solid var(--line)"><div class="av">${initials(x.c.name)}</div><div class="grow"><div class="t">${esc(x.c.name)}</div><div class="s">${esc(p?.name||x.s.planName||'Plano')} · ${subUsados(x.s)}/${p?.cortes||4} cortes</div></div><span class="pill ${SITP[subSit(x.s)]}">${SITL[subSit(x.s)]}</span></button>`}).join('')||'<p class="empty">Nenhum cliente de plano com esse nome.</p>'};
+  q.addEventListener('input',draw);draw();setTimeout(()=>q.focus(),50);
+}
+function atendiConfirm(sid){
+  const s=S.subs.find(x=>x.id===sid);if(!s)return;const c=C(s.clientId)||{name:'Cliente'},p=PL(s.planId)||{name:s.planName||'Plano',cortes:4,intervalo:0,servicos:[]};
+  const sit=subSit(s),u=subUsados(s),cortes=+p.cortes||4;
+  const usos=S.appts.filter(a=>a.subId===s.id&&a.status!=='cancelado'&&a.date<=TODAY).map(a=>a.date).sort();
+  const ult=usos.length?usos[usos.length-1]:null;
+  const hoje=S.appts.find(a=>a.subId===s.id&&a.date===TODAY&&(a.status==='agendado'||a.status==='confirmado'));
+  const svs=(p.servicos||[]).map(SV).filter(Boolean);
+  let alerta='',pode=true;
+  if(sit==='vencido'){pode=false;alerta=`<p style="margin:0;color:var(--bad);font-weight:600">O plano venceu em ${short(s.fim)}. Para atender pelo plano, receba a renovação na aba Planos.</p>`}
+  else if(u>=cortes&&!hoje){pode=false;alerta=`<p style="margin:0;color:var(--bad);font-weight:600">${esc(c.name.split(' ')[0])} já usou os ${cortes} cortes deste período.</p>`}
+  else{
+    if(sit==='pendente')alerta+=`<p style="margin:0;color:var(--warn);font-weight:600">A mensalidade (${brl(+s.price||0)}) ainda não foi paga.</p>`;
+    if(ult&&!hoje){const dd=Math.round((new Date(TODAY+'T12:00:00')-new Date(ult+'T12:00:00'))/864e5);if(dd<(+p.intervalo||0))alerta+=`<p style="margin:0;color:var(--warn);font-weight:600">Atenção: o último corte foi há ${dd} dia${dd===1?'':'s'} (${short(ult)}). O plano pede ${p.intervalo} dias de intervalo.</p>`}
+    if(hoje)alerta+=`<p style="margin:0;color:var(--ok);font-weight:600">Tinha horário hoje às ${hoje.time} com ${esc((B(hoje.barberId)||{name:''}).name)}. Ele vai ficar como atendido.</p>`;
+  }
+  const pts=ptsPara(p,user);
+  openM(mh(esc(c.name),esc(p.name)+' · '+u+'/'+cortes+' cortes usados')+`<div style="display:flex;flex-direction:column;gap:12px">${alerta}
+   ${pode?`${svs.length>1?`<div class="fld"><label for="at_s">Serviço</label><select id="at_s">${svs.map(x=>`<option value="${x.id}" ${hoje&&hoje.serviceId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:''}
+   ${isDono()?`<div class="fld"><label for="at_b">Quem atendeu?</label><select id="at_b">${ACT().map(x=>`<option value="${x.id}" ${x.id===user?'selected':''}>${esc(x.name)} · ${ptsPara(p,x.id)} pts</option>`).join('')}</select></div>`:''}
+   <p style="margin:0">Vai contar <b>1 corte</b> do plano${isDono()?' e dar os pontos para quem atendeu':pts?` e dar <b>${pts} pontos</b> para você`:''}.</p>
+   <div class="btns" style="justify-content:flex-end"><button type="button" class="btn" data-a="atendi">Voltar</button><button class="btn pri" data-a="at-ok" data-id="${s.id}">Confirmar atendimento</button></div>`
+   :`<div class="btns" style="justify-content:flex-end"><button type="button" class="btn" data-a="atendi">Voltar</button></div>`}</div>`);
+}
+function atendiOk(sid){
+  const s=S.subs.find(x=>x.id===sid);if(!s)return;const p=PL(s.planId)||{servicos:[]};
+  const bid=(md.querySelector('#at_b')||{}).value||user;
+  const sv=(md.querySelector('#at_s')||{}).value||(p.servicos||[])[0]||(S.services[0]||{}).id;
+  const now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes()-now.getMinutes()%5);
+  let ap=S.appts.find(a=>a.subId===s.id&&a.date===TODAY&&(a.status==='agendado'||a.status==='confirmado'));
+  if(ap){ap.status='concluido';ap.barberId=bid;if(sv)ap.serviceId=sv}
+  else{ap={id:uid(),date:TODAY,time:hm,barberId:bid,serviceId:sv,clientId:s.clientId,status:'concluido',price:0,plano:true,subId:s.id,origin:'plano'};S.appts.push(ap)}
+  ap.pontos=ptsPara(p,bid);
+  save();syncAppt(ap);closeM();render();
+  toast('Atendimento do plano registrado'+(ap.pontos?' · +'+ap.pontos+' pts para '+B(bid).name:''));
+}
 function apptModal(id){
   const a=S.appts.find(x=>x.id===id),s=SV(a.serviceId),c=C(a.clientId),b=B(a.barberId),st=clientStats(c.id);
   const open=a.status==='agendado'||a.status==='confirmado';
   const msg=`Fala, ${c.name.split(' ')[0]}! Passando pra lembrar do seu horário na Barbearia do Maycão: ${s.name} com ${b.name}, ${fmtDay(a.date)} às ${a.time}. Responde SIM pra confirmar ou me avisa se precisar remarcar. 💈`;
   openM(mh(esc(c.name),`<span class="pill p-${a.status}">${stLabel(a.status)}</span>`)+`
-   <dl class="kv">${a.slot&&a.slot.ganhou?`<dt>Slot 🎰</dt><dd style="color:var(--ok)">${a.slot.tipo==='desconto'?`${a.slot.valor}% de desconto (era ${brl(+a.slot.precoOriginal||0)})`:'Brinde: '+esc(a.slot.texto||'')}</dd>`:''}<dt>Serviço</dt><dd>${esc(s.name)} · ${a.plano?'pelo plano'+(()=>{const sb=S.subs.find(x=>x.id===a.subId);return sb&&subSit(sb)==='pendente'?' <span class="pill p-confirmado">mensalidade pendente</span>':''})():brl(a.price)}</dd><dt>Quando</dt><dd>${fmtDay(a.date)}, ${a.time}</dd><dt>Barbeiro</dt><dd>${esc(b.name)}</dd><dt>Origem</dt><dd>${a.origin==='online'?'Agendou pelo site':a.origin==='avulso'?'Chegou sem agendamento':'Marcado no balcão'}</dd><dt>Fidelidade</dt><dd>${stamps(st.visits)}</dd>${a.pay?`<dt>Pagamento</dt><dd>${a.pay}</dd>`:''}</dl>
+   <dl class="kv">${a.slot&&a.slot.ganhou?`<dt>Slot 🎰</dt><dd style="color:var(--ok)">${a.slot.tipo==='desconto'?`${a.slot.valor}% de desconto (era ${brl(+a.slot.precoOriginal||0)})`:'Brinde: '+esc(a.slot.texto||'')}</dd>`:''}<dt>Serviço</dt><dd>${esc(s.name)} · ${a.plano?'pelo plano'+(()=>{const sb=S.subs.find(x=>x.id===a.subId);return sb&&subSit(sb)==='pendente'?' <span class="pill p-confirmado">mensalidade pendente</span>':''})():brl(a.price)}</dd><dt>Quando</dt><dd>${fmtDay(a.date)}, ${a.time}</dd><dt>Barbeiro</dt><dd>${esc(b.name)}</dd><dt>Origem</dt><dd>${a.origin==='online'?'Agendou pelo site':a.origin==='avulso'?'Chegou sem agendamento':a.origin==='plano'?'Plano · registrado no balcão':'Marcado no balcão'}</dd><dt>Fidelidade</dt><dd>${stamps(st.visits)}</dd>${a.pay?`<dt>Pagamento</dt><dd>${a.pay}</dd>`:''}</dl>
    ${open?`<div class="fld"><label>Lembrete no WhatsApp</label><div class="msg" id="wamsg">${esc(msg)}</div><div class="btns"><button class="btn sm" data-a="copy">Copiar mensagem</button><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/55${c.phone.replace(/\D/g,'')}?text=${encodeURIComponent(msg)}">Abrir WhatsApp</a></div></div>
+   ${a.plano&&isDono()?`<div class="fld"><label for="quem">Quem atendeu?</label><select id="quem">${ACT().map(x=>`<option value="${x.id}" ${x.id===a.barberId?'selected':''}>${esc(x.name)} · ${ptsPara(planoDoAppt(a),x.id)} pts</option>`).join('')}</select></div>`:''}
    <div class="fld"><label for="pay">Concluir atendimento: forma de pagamento</label><div class="frow" style="grid-template-columns:1fr auto"><select id="pay">${PAYS.map(p=>`<option>${p}</option>`).join('')}</select><button class="btn pri" data-a="finish" data-id="${a.id}">Concluir</button></div></div>
    <div class="btns">${a.status==='agendado'?`<button class="btn" data-a="status" data-s="confirmado" data-id="${a.id}">Marcar confirmado</button>`:''}<button class="btn" data-a="edit-appt" data-id="${a.id}">Remarcar</button><button class="btn danger" data-a="status" data-s="faltou" data-id="${a.id}">Faltou</button><button class="btn danger" data-a="status" data-s="cancelado" data-id="${a.id}">Cancelar</button></div>`
    :`<div class="btns">${isDono()?`<button class="btn" data-a="client" data-id="${c.id}">Ver ficha do cliente</button>`:''}${a.status!=='concluido'?`<button class="btn" data-a="status" data-s="agendado" data-id="${a.id}">Reabrir</button>`:''}</div>`}`);
 }
 function newApptModal(pre={}){
   const editing=pre.id?S.appts.find(x=>x.id===pre.id):null;
-  const v={clientId:editing?.clientId||pre.clientId||'',serviceId:editing?.serviceId||'s1',barberId:pre.barberId||editing?.barberId||(isDono()?'b1':user),date:pre.date||editing?.date||agDate,time:pre.time||editing?.time||''};
+  const v={clientId:editing?.clientId||pre.clientId||'',serviceId:editing?.serviceId||'s1',barberId:pre.barberId||editing?.barberId||user,date:pre.date||editing?.date||agDate,time:pre.time||editing?.time||''};
   if(v.date<TODAY)v.date=TODAY;
   const draw=()=>{
     const times=freeTimes(v.barberId,v.date,SV(v.serviceId).dur,editing?.id);
@@ -1545,12 +1641,12 @@ document.addEventListener('click',e=>{
     case 'day':{const d=+el.dataset.d;agDate=d===0?TODAY:addDays(agDate,d*(agView==='semana'?7:1));render();break}
     case 'agview':agView=el.dataset.m;render();break;
     case 'pick-login':loginB=id;render();setTimeout(()=>{const p=document.getElementById('pin');p&&p.focus()},0);break;
-    case 'logout':user=null;loginB=null;tempPin=null;setDonoPin(null);try{sessionStorage.removeItem('maycao-user')}catch(err){}view='painel';closeM();render();break;
+    case 'logout':user=null;loginB=null;tempPin=null;setDonoPin(null);try{sessionStorage.removeItem(SKP+'user')}catch(err){}view='painel';closeM();render();break;
     case 'preview':preview=true;if(el.dataset.t==='site')mode='site';else enterClient(el.dataset.t);render();window.scrollTo({top:0});break;
     case 'exit-preview':preview=false;mode='admin';view='links';render();window.scrollTo({top:0});break;
     case 'team-new':if(isDono())teamModal();break;
     case 'team-edit':if(isDono())teamModal(id);break;
-    case 'team-reset':{const b=B(id);SB.rpc('resetar_pin',{p_pin_dono:donoPin,p_barber:b.id}).then(({data,error})=>{if(error||!data){toast(error?'Sem internet. Tente de novo.':'Não deu para resetar. Entre de novo como Maycão.');return}b.mustChange=true;cache();closeM();render();toast('Senha de '+b.name+' voltou para 123')});break}
+    case 'team-reset':{const b=B(id);SB.rpc('resetar_pin_adm',{p_barber:user,p_pin:donoPin,p_alvo:b.id}).then(rs=>(rs.error&&user==='b1'&&/resetar_pin_adm|PGRST202|not find|does not exist/i.test(JSON.stringify(rs.error)))?SB.rpc('resetar_pin',{p_pin_dono:donoPin,p_barber:b.id}):rs).then(({data,error})=>{if(error||!data){toast(error?'Sem internet. Tente de novo.':(b.admin&&!isMaycao()?'Só o Maycão reseta a senha de um administrador.':'Não deu para resetar. Entre de novo.'));return}b.mustChange=true;cache();closeM();render();toast('Senha de '+b.name+' voltou para 123')});break}
     case 'team-del':{const b=B(id);const fut=S.appts.filter(a=>a.barberId===b.id&&a.date>=TODAY&&(a.status==='agendado'||a.status==='confirmado'));const box=md.querySelector('#delconf');
       box.innerHTML=`<div class="msg" style="display:flex;flex-direction:column;gap:10px"><span>${fut.length?`${esc(b.name)} tem ${fut.length} horário${fut.length>1?'s':''} marcado${fut.length>1?'s':''}. Ao excluir, ${fut.length>1?'eles serão cancelados':'ele será cancelado'}. Avise os clientes ou remarque antes.`:`Excluir ${esc(b.name)} da equipe?`}</span><div class="btns"><button class="btn sm danger" data-a="team-del-ok" data-id="${b.id}">Sim, excluir</button><button class="btn sm" data-a="close">Cancelar</button></div></div>`;break}
     case 'team-del-ok':{const b=B(id);S.appts.filter(a=>a.barberId===b.id&&a.date>=TODAY&&(a.status==='agendado'||a.status==='confirmado')).forEach(a=>{a.status='cancelado';syncAppt(a)});b.off=true;save();syncCfg();closeM();render();toast(b.name+' saiu da equipe');break}
@@ -1567,9 +1663,13 @@ document.addEventListener('click',e=>{
     case 'new-for':newApptModal({clientId:id,date:TODAY});break;
     case 'edit-appt':newApptModal({id});break;
     case 'status':{const ap=S.appts.find(x=>x.id===id);ap.status=el.dataset.s;save();syncAppt(ap);closeM();render();toast(stLabel(el.dataset.s));break}
-    case 'finish':{const ap=S.appts.find(x=>x.id===id),pay=md.querySelector('#pay').value;ap.status='concluido';ap.pay=pay;
+    case 'atendi':atendiModal();break;
+    case 'at-pick':atendiConfirm(id);break;
+    case 'at-ok':atendiOk(id);break;
+    case 'pv-edit':formModal('Valor do ponto',[{k:'pv',l:'Quanto vale 1 ponto (R$)',type:'number',v:PV(),req:1}],'Salvar',o=>{S.pontoValor=Math.max(0,+o.pv||0);save();syncCfg();closeM();render();toast('Valor do ponto: '+brl(S.pontoValor))});break;
+    case 'finish':{const ap=S.appts.find(x=>x.id===id),pay=md.querySelector('#pay').value;ap.status='concluido';ap.pay=pay;if(ap.plano){const q=md.querySelector('#quem');if(q)ap.barberId=q.value;ap.pontos=ptsPara(planoDoAppt(ap),ap.barberId)}
       if(+ap.price>0)S.tx.push({id:uid(),date:TODAY,type:'in',cat:'Serviço',desc:SV(ap.serviceId).name+' · '+C(ap.clientId).name.split(' ')[0],value:ap.price,method:pay,barberId:ap.barberId,apptId:ap.id});
-      save();syncAppt(ap);closeM();render();const v=clientStats(ap.clientId).visits;toast(ap.plano?'Concluído · corte do plano':v%10===0?'Concluído · cliente ganhou um corte grátis!':'Concluído · '+brl(ap.price)+' no caixa');break}
+      save();syncAppt(ap);closeM();render();const v=clientStats(ap.clientId).visits;toast(ap.plano?'Concluído · corte do plano'+(ptsA(ap)?' · +'+ptsA(ap)+' pts para '+B(ap.barberId).name:''):v%10===0?'Concluído · cliente ganhou um corte grátis!':'Concluído · '+brl(ap.price)+' no caixa');break}
     case 'copy':{const t=md.querySelector('#wamsg');const fallback=()=>{const r=document.createRange();r.selectNodeContents(t);const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Mensagem selecionada, copie com o teclado')};
       try{navigator.clipboard.writeText(t.textContent).then(()=>toast('Mensagem copiada'),fallback)}catch(err){fallback()}break}
     case 'client':clientModal(id);break;
@@ -1581,8 +1681,12 @@ document.addEventListener('click',e=>{
     case 'pf-type':PF.type=el.dataset.t;render();break;
     case 'pf-nav':PF=pfShift(PF,+el.dataset.d);render();break;
     case 'cw-nav':{const d=+el.dataset.d;comWk=d===0?CUR_WK:addDays(comWk,7*d);render();break}
-    case 'pay':{const b=B(id),w=wkInfo(b,comWk);if(w.due<=0)break;S.payouts.push({id:uid(),barberId:b.id,week:comWk,value:w.due,date:TODAY});save();render();toast(`${brl(w.due)} pago para ${b.name}`);break}
-    case 'pay-undo':{const b=B(id);S.payouts=S.payouts.filter(p=>!(p.barberId===b.id&&p.week===comWk));save();render();toast('Pagamento desfeito');break}
+    case 'pay':{const b=B(id),s=saldoB(b);if(s.v<=0)break;if(PAYCONF!==b.id){PAYCONF=b.id;render();break}PAYCONF=null;
+      S.payouts.push({id:uid(),barberId:b.id,value:s.v,date:TODAY,em:new Date().toISOString().slice(0,19),ids:s.l.map(a=>a.id),de:s.de,ate:s.ate,pts:s.pts});
+      save();render();toast(`${brl(s.v)} pago para ${b.name} · saldo zerado`);break}
+    case 'pay-cancel':PAYCONF=null;render();break;
+    case 'pay-undo':{const p=(S.payouts||[]).find(x=>x.id===id);if(!p)break;if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='Desfazer mesmo?';break}
+      S.payouts=S.payouts.filter(x=>x.id!==id);save();render();toast('Pagamento desfeito · o valor voltou para a pagar');break}
     case 'expense':formModal('Lançar despesa',[{k:'desc',l:'Descrição',req:1},{k:'value',l:'Valor (R$)',type:'number',req:1},{k:'cat',l:'Categoria',opts:['Aluguel','Contas','Produtos','Insumos','Manutenção','Outros']},{k:'method',l:'Pago com',opts:PAYS}],'Lançar',o=>{if(!(o.value>0))return;S.tx.push({id:uid(),date:TODAY,type:'out',...o});save();closeM();render();toast('Despesa lançada')});break;
     case 'comm':{const b=B(id);formModal('Comissão de '+esc(b.name),[{k:'comm',l:'Percentual sobre serviços (%)',type:'number',v:b.comm,req:1}],'Salvar',o=>{b.comm=Math.max(0,Math.min(100,o.comm||0));save();syncCfg();closeM();render();toast('Comissão atualizada')});break}
     case 'sell':formModal('Vender '+esc(P.name),[{k:'qty',l:`Quantidade (tem ${P.qty})`,type:'number',v:1,req:1},{k:'method',l:'Pagamento',opts:PAYS}],'Registrar venda',o=>{const n=Math.max(1,Math.min(P.qty,Math.floor(o.qty)));P.qty-=n;for(let i=0;i<n;i++)S.tx.push({id:uid(),date:TODAY,type:'in',cat:'Produto',desc:P.name,value:P.price,method:o.method});save();closeM();render();toast(`Venda registrada · ${brl(P.price*n)}`)});break;
@@ -1622,8 +1726,8 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='lform'){e.preventDefault();const pin=document.getElementById('pin').value.trim(),le=document.getElementById('lerr'),bt=e.target.querySelector('button[type=submit]');bt.disabled=true;
     SB.rpc('entrar_pin',{p_barber:loginB,p_pin:pin}).then(({data,error})=>{bt.disabled=false;
       if(error||data==='errado'||data==='bloqueado'){le.textContent=error?'Sem internet. Tente de novo.':data==='bloqueado'?'Muitas tentativas erradas. Espere 10 minutos.':'PIN errado. Tente de novo.';le.hidden=false;document.getElementById('pin').value='';return}
-      user=loginB;try{sessionStorage.setItem('maycao-user',user)}catch(err){}
-      if(user==='b1')setDonoPin(pin);
+      user=loginB;try{sessionStorage.setItem(SKP+'user',user)}catch(err){}
+      if(isDono())setDonoPin(pin);
       if(data==='trocar'){tempPin=pin;B(user).mustChange=true}else{B(user).mustChange=false}
       view='painel';render();if(data!=='trocar')toast('Bem-vindo, '+B(user).name)});return}
   if(e.target.id==='cform'){e.preventDefault();const er=document.getElementById('cerr'),bt=document.getElementById('csend');const fail=t=>{er.textContent=t;er.hidden=false;bt.disabled=false};
