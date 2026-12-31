@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<script>if(!/\/$|\.html$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Barbearia do Maycão · Testo Salto, Blumenau</title>
@@ -119,6 +120,9 @@ button,input{font:inherit}
 <div id="site"></div>
 <script>
 (function(){
+const DEMO=!!(window.MAYCAO_CONFIG||{}).DEMO;const SKP=DEMO?'maycao-demo-':'maycao-';
+if(DEMO){const bar=document.createElement('div');bar.textContent='DEMONSTRAÇÃO · dados de teste, nada aqui afeta a barbearia de verdade';bar.style.cssText='position:sticky;top:0;z-index:999;background:repeating-linear-gradient(-45deg,#b03434 0 14px,#8e2727 14px 28px);color:#fff;font:700 12.5px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-align:center;padding:7px 10px;text-transform:uppercase';document.body.prepend(bar)}
+
 const GESTAO='app/';
 const IMG={logo:'logo.webp'};
 const STEP=30;
